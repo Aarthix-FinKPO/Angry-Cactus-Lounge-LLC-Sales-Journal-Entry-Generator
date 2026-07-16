@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Angry Cactus Lounge LLC – Sales Journal Entry Generator</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- SheetJS to read XLSX in browser -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- PapaParse to read CSV in browser -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <!-- App Logic -->
+    <script src="app.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div style="text-transform: uppercase; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.12em; color: var(--primary-color); margin-bottom: 0.5rem;">Aarthix FinKPO LLC - Tool</div>
+            <h1>Angry Cactus Lounge LLC – Sales Journal Entry Generator</h1>
+            <p>Convert Toast Daily Sales Summary Excel & Deposits CSV reports into balanced QuickBooks Online import sheets directly in your browser.</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Left Panel: File Drop and Setup -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    Upload Toast POS Reports
+                </div>
+                
+                <div class="upload-group">
+                    <!-- Dropzone 1: Daily Sales Excel -->
+                    <div class="upload-zone" id="excel-zone">
+                        <div class="upload-icon">📊</div>
+                        <div class="upload-text">Toast Daily Sales Summary</div>
+                        <div class="upload-hint">Drag & drop or click to select Excel reports (.xlsx)</div>
+                        <input type="file" id="excel-file" accept=".xlsx" multiple>
+                    </div>
+
+                    <!-- Dropzone 2: Deposits CSV -->
+                    <div class="upload-zone" id="csv-zone">
+                        <div class="upload-icon">💰</div>
+                        <div class="upload-text">Toast Deposits Report</div>
+                        <div class="upload-hint">Drag & drop or click to select Deposits CSV (.csv)</div>
+                        <input type="file" id="csv-file" accept=".csv">
+                    </div>
+                </div>
+                
+                <div id="file-list-container" style="display: none; margin-top: 1.5rem;">
+                    <h4 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-primary);">Uploaded Sales Reports</h4>
+                    <div id="file-list" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+                </div>
+                
+                <div class="alert-panel" id="alert-panel">
+                    <h4 id="alert-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        Validation Error
+                    </h4>
+                    <p id="alert-msg">Detail message</p>
+                </div>
+            </div>
+
+            <!-- Right Panel: Processing and Stats -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    Validation & Status
+                </div>
+                
+                <div class="status-panel">
+                    <div>
+                        <!-- Date Badge -->
+                        <div class="date-badge">
+                            Processed: <span id="val-date">—</span>
+                        </div>
+
+                        <!-- Validation Steps Checklist -->
+                        <ul class="validation-checklist">
+                            <li class="checklist-item" id="check-excel">
+                                <span class="checklist-icon"></span>
+                                <span class="checklist-desc">Toast Excel Report Loaded</span>
+                            </li>
+                            <li class="checklist-item" id="check-csv">
+                                <span class="checklist-icon"></span>
+                                <span class="checklist-desc">Toast Deposits CSV Loaded</span>
+                            </li>
+                            <li class="checklist-item" id="check-date">
+                                <span class="checklist-icon"></span>
+                                <span class="checklist-desc">Sales Date Found & Matched</span>
+                            </li>
+                            <li class="checklist-item" id="check-tax">
+                                <span class="checklist-icon"></span>
+                                <span class="checklist-desc">Tax Crosscheck Validated</span>
+                            </li>
+                            <li class="checklist-item" id="check-balance">
+                                <span class="checklist-icon"></span>
+                                <span class="checklist-desc">Debits equal Credits</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Metrics -->
+                    <div>
+                        <div class="metric-row" style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
+                            <div class="metric-box">
+                                <div class="metric-label">Total Debits</div>
+                                <div class="metric-value" id="val-debits">$0.00</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label">Total Credits</div>
+                                <div class="metric-value" id="val-credits">$0.00</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-box" style="margin-bottom: 1.5rem;">
+                            <div class="metric-label">Ledger Balance Status</div>
+                            <div class="metric-value" id="val-status">Awaiting files</div>
+                        </div>
+
+                        <!-- Action Buttons Group -->
+                        <div style="display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 1rem;">
+                            <button class="btn btn-secondary" id="clear-btn" disabled>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                Clear Files
+                            </button>
+                            <button class="btn btn-primary" id="download-btn" disabled>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Download QBO
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ledger Preview Row -->
+        <div class="card preview-card" id="preview-card" style="display: none;">
+            <div class="card-title">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                QuickBooks Online Import Preview
+            </div>
+            
+            <div class="preview-container">
+                <table class="ledger-table">
+                    <tbody id="ledger-body">
+                        <!-- Populated by app.js -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
